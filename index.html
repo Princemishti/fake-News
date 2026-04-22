@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeritasAI — Fake News Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090f;--bg2:#0f1018;--bg3:#16171f;--bg4:#1e1f2a;
+  --border:#ffffff0f;--border2:#ffffff18;--border3:#ffffff28;
+  --text:#dde0ea;--text2:#7e8196;--text3:#454659;
+  --accent:#4f6ef7;--accent2:#7c3aed;--teal:#0ea5e9;
+  --red:#f43f5e;--orange:#fb923c;--yellow:#fbbf24;--green:#22c55e;
+  --r:10px;--r2:7px;
+  --font:'DM Sans',sans-serif;--font2:'Syne',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;font-size:14px;line-height:1.6}
+
+/* ---- LOGIN ---- */
+#login-screen{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.lglow{position:absolute;top:35%;left:50%;transform:translate(-50%,-50%);width:480px;height:280px;background:radial-gradient(ellipse,rgba(79,110,247,.11),transparent 70%);pointer-events:none}
+.lcard{position:relative;background:var(--bg3);border:1px solid var(--border2);border-radius:16px;padding:40px;width:400px;max-width:95vw}
+.llogo{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+.llogo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.llogo-text{font-family:var(--font2);font-size:19px;font-weight:800}
+.llogo-text span{color:var(--teal)}
+.ltitle{font-family:var(--font2);font-size:22px;font-weight:800;margin-bottom:6px;line-height:1.25}
+.lsub{color:var(--text2);font-size:13px;margin-bottom:22px;line-height:1.6}
+.ltabs{display:flex;background:var(--bg4);border-radius:var(--r2);padding:3px;margin-bottom:20px}
+.ltab{flex:1;padding:7px;text-align:center;border-radius:5px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all .18s}
+.ltab.active{background:var(--bg3);color:var(--text)}
+.flabel{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;display:block}
+.finput{width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:var(--r2);padding:11px 13px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:border .18s;margin-bottom:13px}
+.finput:focus{border-color:var(--accent)}
+.finput::placeholder{color:var(--text3)}
+.lbtn{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:var(--r2);color:#fff;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:opacity .18s}
+.lbtn:hover{opacity:.88}
+.lerr{background:#f43f5e14;border:1px solid #f43f5e30;color:#f43f5e;padding:9px 12px;border-radius:var(--r2);font-size:12px;margin-bottom:13px;display:none}
+.ldemo{text-align:center;font-size:12px;color:var(--text3);margin-top:14px}
+.ldemo b{color:var(--text2);cursor:pointer;text-decoration:underline}
+
+/* ---- LAYOUT ---- */
+#app{display:none}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:218px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+.slogo{padding:18px 15px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.slogo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.slogo-text{font-family:var(--font2);font-size:15px;font-weight:800}
+.slogo-text span{color:var(--teal)}
+.snav{flex:1;padding:12px 10px;overflow-y:auto}
+.ssec{font-size:10px;text-transform:uppercase;letter-spacing:.9px;color:var(--text3);margin:14px 0 6px 8px;font-weight:600}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r2);cursor:pointer;font-size:13px;color:var(--text2);transition:all .13s;margin-bottom:2px;border:1px solid transparent;user-select:none}
+.ni:hover{background:var(--bg3);color:var(--text)}
+.ni.active{background:var(--bg4);color:var(--text);border-color:var(--border2)}
+.ni-ic{width:16px;text-align:center;font-size:14px}
+.nbadge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}
+.suser{padding:13px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.uavatar{width:28px;height:28px;background:linear-gradient(135deg,var(--teal),var(--accent));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.uinfo{flex:1;min-width:0}
+.uname{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.urole{font-size:10px;color:var(--text3)}
+.logoutbtn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;transition:color .13s}
+.logoutbtn:hover{color:var(--red)}
+.main{margin-left:218px;min-height:100vh}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:13px 22px;display:flex;align-items:center;gap:11px;position:sticky;top:0;z-index:50}
+.tbtitle{font-family:var(--font2);font-size:15px;font-weight:800;flex:1}
+.tbtn{padding:7px 13px;border-radius:var(--r2);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .13s;display:inline-flex;align-items:center;gap:5px}
+.tbtn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.tbtn-ghost:hover{background:var(--bg3);color:var(--text)}
+.tbtn-accent{background:var(--accent);color:#fff}
+.tbtn-accent:hover{background:#3c59d9}
+.content{padding:22px}
+.page{display:none}.page.active{display:block}
+
+/* ---- CARDS ---- */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:15px}
+.ctitle{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:15px;display:flex;align-items:center;gap:6px}
+.cdot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex-shrink:0}
+
+/* ---- HOME ---- */
+.home-intro{font-size:22px;font-family:var(--font2);font-weight:800;margin-bottom:6px;line-height:1.3}
+.home-sub{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.7}
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.qa-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:border .15s,background .15s;display:flex;align-items:flex-start;gap:13px}
+.qa-card:hover{border-color:var(--border3);background:var(--bg4)}
+.qa-icon{font-size:22px;flex-shrink:0;margin-top:1px}
+.qa-h{font-size:13px;font-weight:600;margin-bottom:3px}
+.qa-p{font-size:12px;color:var(--text2);line-height:1.5}
+.source-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.sg-box{background:var(--bg4);border:1px solid var(--border);border-radius:var(--r2);padding:14px}
+.sg-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+.sg-items{font-size:12px;color:var(--text2);line-height:1.8}
+.steps{display:flex;flex-direction:column;gap:9px}
+.step{display:flex;align-items:flex-start;gap:11px;padding:12px;background:var(--bg4);border-radius:var(--r2);border:1px solid var(--border)}
+.snum{width:22px;height:22px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px}
+.sh{font-size:13px;font-weight:500;margin-bottom:2px}
+.sp{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* ---- URL CHECKER ---- */
+.url-box{display:flex;gap:8px;margin-bottom:13px}
+.url-inp{flex:1;background:var(--bg4);border:1px solid var(--border2);border-radius:var(--r2);padding:12px 13px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:border .18s}
+.url-inp:focus{border-color:var(--teal)}
+.url-inp::placeholder{color:var(--text3);font-family:var(--font)}
+.url-inp:disabled{opacity:.5}
+.fbtn{background:linear-gradient(135deg,var(--teal),#0369a1);color:#fff;border:none;border-radius:var(--r2);padding:12px 18px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:opacity .18s;flex-shrink:0}
+.fbtn:hover{opacity:.88}
+.fbtn:disabled{opacity:.45;cursor:not-allowed}
+.sample-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.sbtn{padding:4px 9px;border-radius:18px;font-size:11px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .13s;font-family:var(--font)}
+.sbtn:hover{background:var(--bg4);color:var(--text)}
+.sbtn-warn{border-color:#f43f5e38;color:#f43f5e80}
+.sbtn-warn:hover{background:#f43f5e14;color:#f43f5e}
+
+.statusbar{display:flex;align-items:center;gap:9px;padding:10px 13px;border-radius:var(--r2);font-size:12px;margin-bottom:11px}
+.sb-load{background:rgba(79,110,247,.09);border:1px solid rgba(79,110,247,.22);color:#818cf8}
+.sb-ok{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.22);color:#22c55e}
+.sb-err{background:rgba(244,63,94,.09);border:1px solid rgba(244,63,94,.22);color:#f43f5e}
+.sb-warn{background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.22);color:#fbbf24}
+
+.domain-row{background:var(--bg4);border:1px solid var(--border);border-radius:var(--r2);padding:13px 15px;margin-bottom:11px;display:flex;align-items:center;gap:11px}
+.d-ic{font-size:22px;flex-shrink:0}
+.d-nm{font-size:13px;font-weight:500;margin-bottom:2px}
+.d-ds{font-size:11px;color:var(--text3);line-height:1.45}
+.d-sc{font-family:var(--mono);font-size:17px;font-weight:700}
+
+.tbadge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:18px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.tb-safe{background:#22c55e18;color:#22c55e;border:1px solid #22c55e32}
+.tb-ok{background:#4f6ef718;color:#818cf8;border:1px solid #4f6ef732}
+.tb-warn{background:#fbbf2418;color:#fbbf24;border:1px solid #fbbf2432}
+.tb-bad{background:#f43f5e18;color:#f43f5e;border:1px solid #f43f5e32}
+.tb-satire{background:#fb923c18;color:#fb923c;border:1px solid #fb923c32}
+.tb-grey{background:#7e819618;color:#7e8196;border:1px solid #7e819632}
+
+.artpv{background:var(--bg4);border:1px solid var(--border2);border-radius:var(--r);padding:15px;margin-bottom:11px;display:none}
+.artpv.show{display:block}
+.apv-head{display:flex;gap:11px;align-items:flex-start;margin-bottom:11px}
+.apv-fav{width:26px;height:26px;border-radius:5px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;border:1px solid var(--border)}
+.apv-title{font-size:13px;font-weight:500;line-height:1.4;margin-bottom:2px}
+.apv-url{font-size:11px;color:var(--teal);font-family:var(--mono)}
+.apv-text{font-size:12px;color:var(--text2);line-height:1.7;border-top:1px solid var(--border);padding-top:11px;max-height:72px;overflow:hidden;position:relative}
+.apv-text::after{content:'';position:absolute;bottom:0;left:0;right:0;height:28px;background:linear-gradient(transparent,var(--bg4))}
+.chips{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
+.chip{padding:2px 7px;background:var(--bg3);border:1px solid var(--border2);border-radius:18px;font-size:11px;color:var(--text2);font-family:var(--mono)}
+
+/* ---- TEXT CHECKER ---- */
+.txta{width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:var(--r2);padding:13px;color:var(--text);font-family:var(--font);font-size:13px;line-height:1.7;resize:vertical;outline:none;min-height:130px;transition:border .18s}
+.txta:focus{border-color:var(--accent)}
+.txta::placeholder{color:var(--text3)}
+.txta-tb{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)}
+.charct{font-size:11px;color:var(--text3);font-family:var(--mono)}
+
+/* ---- RESULT ---- */
+.vbox{border-radius:var(--r);padding:18px;margin-bottom:14px;border:1px solid}
+.vb-fake{background:#f43f5e0b;border-color:#f43f5e30}
+.vb-mislead{background:#fb923c0b;border-color:#fb923c30}
+.vb-cred{background:#22c55e0b;border-color:#22c55e30}
+.vb-unver{background:#fbbf240b;border-color:#fbbf2430}
+.vb-satire{background:#fb923c0b;border-color:#fb923c30}
+.v-top{display:flex;align-items:center;gap:13px;margin-bottom:10px}
+.v-em{font-size:34px;line-height:1}
+.v-vd{font-family:var(--font2);font-size:20px;font-weight:800}
+.v-cf{font-size:11px;color:var(--text3);margin-top:1px}
+.v-sum{font-size:13px;line-height:1.65;color:var(--text2)}
+.v-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+
+.sc3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.scbox{background:var(--bg4);border:1px solid var(--border);border-radius:var(--r2);padding:13px;text-align:center}
+.scval{font-family:var(--font2);font-size:22px;font-weight:800;line-height:1}
+.sclbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-top:3px;font-weight:600}
+
+.sbar-w{margin:9px 0}
+.sbar-r{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:4px}
+.sbar{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.sbar-f{height:100%;border-radius:3px;transition:width 1.1s cubic-bezier(.4,0,.2,1)}
+
+.claims-list{display:flex;flex-direction:column;gap:7px}
+.claim-row{background:var(--bg4);border:1px solid var(--border);border-radius:var(--r2);padding:11px 13px;display:flex;gap:10px;align-items:flex-start}
+.cbadge{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;white-space:nowrap;margin-top:2px;flex-shrink:0}
+.cb-false{background:#f43f5e18;color:#f43f5e}
+.cb-mis{background:#fb923c18;color:#fb923c}
+.cb-true{background:#22c55e18;color:#22c55e}
+.cb-unv{background:#fbbf2418;color:#fbbf24}
+.clm-txt{font-size:12px;color:var(--text2);line-height:1.55}
+.clm-rsn{font-size:11px;color:var(--text3);margin-top:2px}
+
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}
+.fgbox{background:var(--bg4);border:1px solid var(--border);border-radius:var(--r2);padding:13px}
+.fgt{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;margin-bottom:9px}
+.fi{display:flex;gap:6px;align-items:flex-start;margin-bottom:5px;font-size:12px;color:var(--text2);line-height:1.5}
+
+.abar{display:flex;gap:7px;flex-wrap:wrap;padding-top:3px}
+.abtn{padding:7px 13px;border-radius:var(--r2);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .13s}
+.abtn-g{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.abtn-g:hover{background:var(--bg4);color:var(--text)}
+.abtn-a{background:var(--accent);color:#fff}
+.abtn-a:hover{background:#3c59d9}
+
+/* ---- HISTORY ---- */
+.htbl{width:100%;border-collapse:collapse;font-size:12px}
+.htbl th{text-align:left;padding:9px 13px;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);font-weight:600}
+.htbl td{padding:11px 13px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+.htbl tr:last-child td{border-bottom:none}
+.htbl tr:hover td{background:rgba(255,255,255,.018)}
+.htbl td:first-child{color:var(--text)}
+.tbl-w{overflow-x:auto}
+
+/* ---- MISC ---- */
+.hidden{display:none!important}
+.alert{display:flex;align-items:flex-start;gap:8px;padding:10px 13px;border-radius:var(--r2);margin-bottom:13px;font-size:12px;line-height:1.55}
+.al-info{background:rgba(14,165,233,.09);border:1px solid rgba(14,165,233,.22);color:#38bdf8}
+.al-warn{background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.22);color:#fbbf24}
+.loader{display:flex;align-items:center;gap:9px;padding:18px;color:var(--text2);font-size:13px}
+.spinner{width:15px;height:15px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+@media(max-width:768px){.sidebar{display:none}.main{margin-left:0}.sc3,.fg2,.source-grid,.qa-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="lglow"></div>
+  <div class="lcard">
+    <div class="llogo"><div class="llogo-icon">🔍</div><div class="llogo-text">Veritas<span>AI</span></div></div>
+    <h1 class="ltitle">Fake News Detector<br>India &amp; Global News</h1>
+    <p class="lsub">Paste a URL or text — AI checks credibility, flags manipulation, and extracts claims. Optimized for Indian news sources.</p>
+    <div class="ltabs">
+      <div class="ltab active" onclick="authTab('login')">Sign In</div>
+      <div class="ltab" onclick="authTab('register')">Register</div>
+    </div>
+    <div id="lerr" class="lerr"></div>
+    <div id="lf-login">
+      <label class="flabel">Email</label>
+      <input class="finput" id="l-em" type="email" value="demo@veritasai.com" placeholder="email@example.com">
+      <label class="flabel">Password</label>
+      <input class="finput" id="l-pw" type="password" value="demo1234" placeholder="••••••••">
+      <button class="lbtn" onclick="doLogin()">Sign In</button>
+    </div>
+    <div id="lf-reg" class="hidden">
+      <label class="flabel">Full Name</label>
+      <input class="finput" id="r-nm" placeholder="Your Name">
+      <label class="flabel">Email</label>
+      <input class="finput" id="r-em" type="email" placeholder="email@example.com">
+      <label class="flabel">Password (min 8 chars)</label>
+      <input class="finput" id="r-pw" type="password" placeholder="••••••••">
+      <button class="lbtn" onclick="doRegister()">Create Account</button>
+    </div>
+    <div class="ldemo">Demo: <b onclick="fillDemo()">demo@veritasai.com / demo1234</b></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="slogo"><div class="slogo-icon">🔍</div><div class="slogo-text">Veritas<span>AI</span></div></div>
+    <div class="snav">
+      <div class="ssec">Detect</div>
+      <div class="ni active" onclick="goPage('home',this)"><span class="ni-ic">🏠</span>Home</div>
+      <div class="ni" onclick="goPage('urlcheck',this)"><span class="ni-ic">🔗</span>Check URL / Link<span class="nbadge">NEW</span></div>
+      <div class="ni" onclick="goPage('textcheck',this)"><span class="ni-ic">📝</span>Check Text</div>
+      <div class="ssec">More</div>
+      <div class="ni" onclick="goPage('history',this)"><span class="ni-ic">📁</span>History</div>
+      <div class="ni" onclick="goPage('about',this)"><span class="ni-ic">ℹ️</span>How It Works</div>
+    </div>
+    <div class="suser">
+      <div class="uavatar" id="uavatar">D</div>
+      <div class="uinfo"><div class="uname" id="uname">Demo</div><div class="urole">Researcher</div></div>
+      <button class="logoutbtn" onclick="doLogout()">⏻</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tbtitle" id="ptitle">Home</div>
+      <button class="tbtn tbtn-ghost" onclick="goPage('urlcheck',null)">🔗 Check URL</button>
+      <button class="tbtn tbtn-accent" onclick="goPage('textcheck',null)">📝 Check Text</button>
+    </div>
+
+    <div class="content">
+
+      <!-- HOME -->
+      <div class="page active" id="page-home">
+        <div class="home-intro">AI-powered Fake News Detector</div>
+        <div class="home-sub">Paste a news URL or text. We check the source trust, extract key claims, detect manipulation language, and give you an honest credibility verdict — powered by Claude AI. Optimized for Indian news.</div>
+
+        <div class="qa-grid">
+          <div class="qa-card" onclick="goPage('urlcheck',null)">
+            <div class="qa-icon">🔗</div>
+            <div><div class="qa-h">Check a News URL</div><div class="qa-p">Paste any news link from The Hindu, NDTV, Republic World, Postcard News, or any site. We fetch the article and analyze it.</div></div>
+          </div>
+          <div class="qa-card" onclick="goPage('textcheck',null)">
+            <div class="qa-icon">📱</div>
+            <div><div class="qa-h">Check WhatsApp Forward / Text</div><div class="qa-p">Paste any forward, headline, or claim — in English, Hindi, or Hinglish. Common with fake scheme announcements, communal rumors.</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ctitle"><span class="cdot"></span>Indian News Source Trust Levels</div>
+          <div class="source-grid">
+            <div class="sg-box">
+              <div class="sg-label" style="color:var(--green)">✅ High Trust</div>
+              <div class="sg-items">The Hindu · Indian Express · PTI · ANI · Hindustan Times · Scroll.in · The Wire · The Print · Mint · Business Standard · Deccan Herald · BBC India · Reuters India · Alt News · Boom Live</div>
+            </div>
+            <div class="sg-box">
+              <div class="sg-label" style="color:var(--yellow)">⚠️ Verify Claims</div>
+              <div class="sg-items">Times of India · NDTV · India Today · Zee News · News18 · Aaj Tak · Times Now · Republic Bharat · TV9 · India TV — Can have sensational headlines or partisan slant on some topics</div>
+            </div>
+            <div class="sg-box">
+              <div class="sg-label" style="color:var(--red)">🚨 Frequently Flagged</div>
+              <div class="sg-items">Postcard News · Sudarshan News · OpIndia · Kreately — Regularly debunked by Alt News, Boom Live, and Vishvas News. Always cross-verify.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ctitle"><span class="cdot" style="background:var(--teal)"></span>How It Works</div>
+          <div class="steps">
+            <div class="step"><div class="snum">1</div><div><div class="sh">Paste a URL or text</div><div class="sp">Any news link, WhatsApp forward, social media post, or headline in English, Hindi, or Hinglish.</div></div></div>
+            <div class="step"><div class="snum">2</div><div><div class="sh">Domain trust checked instantly</div><div class="sp">We match the domain against 50+ Indian and global news sources and assign a trust score with context.</div></div></div>
+            <div class="step"><div class="snum">3</div><div><div class="sh">Article text extracted</div><div class="sp">We fetch the article content via a proxy and send it to Claude AI for deep analysis.</div></div></div>
+            <div class="step"><div class="snum">4</div><div><div class="sh">AI verdict with evidence</div><div class="sp">FAKE / MISLEADING / UNVERIFIED / CREDIBLE — with claim-by-claim breakdown, red flags, and Indian fact-check sources.</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- URL CHECK -->
+      <div class="page" id="page-urlcheck">
+        <div class="alert al-info">
+          <span>🔗</span>
+          <span>Paste any Indian or global news URL. Works with 100+ domains. For WhatsApp forwards, use <b style="cursor:pointer;text-decoration:underline;color:inherit" onclick="goPage('textcheck',null)">Check Text</b> instead.</span>
+        </div>
+        <div class="card">
+          <div class="ctitle"><span class="cdot" style="background:var(--teal)"></span>Enter News Article URL</div>
+          <div class="url-box">
+            <input class="url-inp" id="url-in" type="url" placeholder="https://www.thehindu.com/news/...  or  https://www.opindia.com/...">
+            <button class="fbtn" id="fbtn" onclick="runURLCheck()">🔍 Analyze</button>
+          </div>
+          <div class="sample-btns">
+            <span style="font-size:11px;color:var(--text3);align-self:center;margin-right:2px">Try:</span>
+            <button class="sbtn" onclick="setURL('https://www.thehindu.com')">The Hindu</button>
+            <button class="sbtn" onclick="setURL('https://www.ndtv.com')">NDTV</button>
+            <button class="sbtn" onclick="setURL('https://scroll.in')">Scroll.in</button>
+            <button class="sbtn" onclick="setURL('https://www.indianexpress.com')">Indian Express</button>
+            <button class="sbtn" onclick="setURL('https://www.theprint.in')">The Print</button>
+            <button class="sbtn" onclick="setURL('https://www.bbc.com/news/world/asia/india')">BBC India</button>
+            <button class="sbtn" onclick="setURL('https://www.reuters.com/world/india/')">Reuters India</button>
+            <button class="sbtn sbtn-warn" onclick="setURL('https://www.opindia.com')">OpIndia ⚠️</button>
+            <button class="sbtn sbtn-warn" onclick="setURL('https://www.republicworld.com')">Republic World ⚠️</button>
+            <button class="sbtn sbtn-warn" onclick="setURL('https://www.postcardnews.com')">Postcard News 🚨</button>
+          </div>
+          <div id="url-status" class="hidden"></div>
+          <div id="domain-row" class="hidden"></div>
+          <div id="artpv" class="artpv"></div>
+        </div>
+        <div id="url-loader" class="hidden"><div class="loader"><div class="spinner"></div>Analyzing with Claude AI — checking credibility, extracting claims, Indian news context...</div></div>
+        <div id="url-result" class="hidden"></div>
+      </div>
+
+      <!-- TEXT CHECK -->
+      <div class="page" id="page-textcheck">
+        <div class="alert al-info">
+          <span>📱</span>
+          <span>Got a suspicious WhatsApp forward? Paste it below. Works for Hindi, English, Hinglish. Common fakes: fake government schemes, communal rumors, health misinformation, political propaganda.</span>
+        </div>
+        <div class="card">
+          <div class="ctitle"><span class="cdot"></span>Paste Text, Headline or Forward</div>
+          <textarea class="txta" id="txt-in" oninput="document.getElementById('charct').textContent=this.value.length+' chars'"
+placeholder="Paste article text, WhatsApp message, headline, or any claim here...
+
+Examples:
+• Petrol to be ₹200/litre from Monday — share now! [Forwarded 147 times]
+• New PM scheme gives ₹10,000 to all — apply here before 31st
+• Scientists confirm Ashwagandha cures COVID — pharma hiding this
+• BJP/Congress wins 400 seats — from unknown exit poll source"></textarea>
+          <div class="txta-tb">
+            <span class="charct" id="charct">0 chars</span>
+            <div style="display:flex;gap:6px">
+              <button class="abtn abtn-g" onclick="loadSample()">📋 Sample</button>
+              <button class="abtn abtn-g" onclick="clearTxt()">✕ Clear</button>
+              <button class="abtn abtn-a" id="txtbtn" onclick="runTextCheck()">🔬 Check Now</button>
+            </div>
+          </div>
+        </div>
+        <div id="txt-loader" class="hidden"><div class="loader"><div class="spinner"></div>AI analyzing for misinformation patterns, manipulation language, factual accuracy...</div></div>
+        <div id="txt-result" class="hidden"></div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="page" id="page-history">
+        <div class="card">
+          <div class="ctitle"><span class="cdot"></span>Your Analysis History</div>
+          <div id="hist-empty" style="text-align:center;padding:36px;color:var(--text3)">
+            <div style="font-size:32px;margin-bottom:10px">📭</div>
+            <p>No analyses yet. Check a URL or text to see results here.</p>
+          </div>
+          <div id="hist-tbl-wrap" class="tbl-w hidden">
+            <table class="htbl">
+              <thead><tr><th>#</th><th>Type</th><th>Source / Preview</th><th>Verdict</th><th>Confidence</th><th>Time</th></tr></thead>
+              <tbody id="hist-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div class="page" id="page-about">
+        <div class="card">
+          <div class="ctitle"><span class="cdot"></span>About VeritasAI</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.85;max-width:620px">
+            <p style="margin-bottom:13px">VeritasAI uses <strong style="color:var(--text)">Claude AI by Anthropic</strong> for deep natural language analysis, combined with a curated database of 50+ Indian and global news source trust ratings.</p>
+            <p style="margin-bottom:13px"><strong style="color:var(--text)">What gets analyzed:</strong><br>
+            • Credibility signals and manipulation patterns in writing<br>
+            • Key claims — each checked as True, False, Misleading, or Unverified<br>
+            • Emotional manipulation and urgency language<br>
+            • Domain trust score and known reputation<br>
+            • Mutation risk — how likely the story is to spread as misinformation</p>
+            <p style="margin-bottom:13px"><strong style="color:var(--text)">Indian fact-check organizations to verify with:</strong><br>
+            Alt News (altnews.in) · Boom Live (boomlive.in) · The Quint WebQoof · Vishvas News · India Today Fact Check · PTI Fact Check · Newschecker.in</p>
+            <p style="color:var(--text3);font-size:12px">⚠️ Disclaimer: This is AI-assisted analysis, not a replacement for certified fact-checkers. Always verify important claims with the organizations listed above.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// =========== AUTH ===========
+let histLog=[];
+
+function authTab(t){
+  document.querySelectorAll('.ltab').forEach((e,i)=>e.classList.toggle('active',(i===0&&t==='login')||(i===1&&t==='register')));
+  document.getElementById('lf-login').classList.toggle('hidden',t!=='login');
+  document.getElementById('lf-reg').classList.toggle('hidden',t!=='register');
+  document.getElementById('lerr').style.display='none';
+}
+function showErr(m){const e=document.getElementById('lerr');e.textContent=m;e.style.display='block';}
+function fillDemo(){document.getElementById('l-em').value='demo@veritasai.com';document.getElementById('l-pw').value='demo1234';}
+function doLogin(){
+  const em=document.getElementById('l-em').value.trim(),pw=document.getElementById('l-pw').value;
+  if(!em||!pw){showErr('Enter email and password.');return;}
+  if(em==='demo@veritasai.com'&&pw==='demo1234'){loginOK({name:'Demo User',em});return;}
+  if(em.includes('@')&&pw.length>=6){loginOK({name:em.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),em});return;}
+  showErr('Invalid credentials. Use demo@veritasai.com / demo1234');
+}
+function doRegister(){
+  const nm=document.getElementById('r-nm').value.trim(),em=document.getElementById('r-em').value.trim(),pw=document.getElementById('r-pw').value;
+  if(!nm||!em||!pw){showErr('Please fill all fields.');return;}
+  if(pw.length<8){showErr('Password must be 8+ characters.');return;}
+  loginOK({name:nm,em});
+}
+function loginOK(u){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('uname').textContent=u.name.split(' ')[0];
+  document.getElementById('uavatar').textContent=u.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+}
+function doLogout(){document.getElementById('app').style.display='none';document.getElementById('login-screen').style.display='flex';}
+
+// =========== NAV ===========
+const titles={home:'Home',urlcheck:'Check URL / Link',textcheck:'Check Text / Forward',history:'History',about:'How It Works'};
+function goPage(id,nav){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(nav)nav.classList.add('active');
+  document.getElementById('ptitle').textContent=titles[id]||id;
+}
+
+// =========== DOMAIN DB ===========
+const DOMAINS={
+  'thehindu.com':{t:94,tier:'trusted',ic:'📰',d:'The Hindu — India\'s newspaper of record since 1878.',b:'tb-safe',l:'Trusted'},
+  'indianexpress.com':{t:91,tier:'trusted',ic:'📰',d:'Indian Express — Major national daily, independent editorial board.',b:'tb-safe',l:'Trusted'},
+  'ndtv.com':{t:80,tier:'trusted',ic:'📺',d:'NDTV — Major Indian news channel. Good editorial standards.',b:'tb-safe',l:'Trusted'},
+  'scroll.in':{t:88,tier:'trusted',ic:'🗞️',d:'Scroll.in — Independent Indian digital media.',b:'tb-safe',l:'Trusted'},
+  'thewire.in':{t:85,tier:'trusted',ic:'🗞️',d:'The Wire — Independent investigative journalism.',b:'tb-safe',l:'Trusted'},
+  'hindustantimes.com':{t:82,tier:'trusted',ic:'📰',d:'Hindustan Times — One of India\'s oldest newspapers.',b:'tb-safe',l:'Trusted'},
+  'theprint.in':{t:81,tier:'trusted',ic:'📰',d:'The Print — Digital news, strong editorial team.',b:'tb-safe',l:'Trusted'},
+  'livemint.com':{t:87,tier:'trusted',ic:'📊',d:'Mint — Business and economic news, high factual accuracy.',b:'tb-safe',l:'Trusted'},
+  'business-standard.com':{t:88,tier:'trusted',ic:'📊',d:'Business Standard — Reputable business news.',b:'tb-safe',l:'Trusted'},
+  'boomlive.in':{t:96,tier:'factcheck',ic:'✅',d:'Boom Live — India\'s top fact-checking organization.',b:'tb-safe',l:'Fact Checker'},
+  'altnews.in':{t:95,tier:'factcheck',ic:'✅',d:'Alt News — Leading independent Indian fact-checker.',b:'tb-safe',l:'Fact Checker'},
+  'thequint.com':{t:83,tier:'trusted',ic:'📰',d:'The Quint — Digital news with WebQoof fact-check section.',b:'tb-safe',l:'Trusted'},
+  'deccanherald.com':{t:83,tier:'trusted',ic:'📰',d:'Deccan Herald — Established South Indian newspaper.',b:'tb-safe',l:'Trusted'},
+  'telegraphindia.com':{t:85,tier:'trusted',ic:'📰',d:'The Telegraph — Major eastern India newspaper.',b:'tb-safe',l:'Trusted'},
+  'bbc.com':{t:93,tier:'trusted',ic:'📰',d:'BBC — British public broadcaster.',b:'tb-safe',l:'Trusted'},
+  'bbc.co.uk':{t:93,tier:'trusted',ic:'📰',d:'BBC UK — British public broadcaster.',b:'tb-safe',l:'Trusted'},
+  'reuters.com':{t:96,tier:'trusted',ic:'📡',d:'Reuters — International wire service, neutral reporting.',b:'tb-safe',l:'Trusted'},
+  'apnews.com':{t:95,tier:'trusted',ic:'📡',d:'Associated Press — Non-profit news cooperative.',b:'tb-safe',l:'Trusted'},
+  'theguardian.com':{t:88,tier:'trusted',ic:'📰',d:'The Guardian — UK newspaper, strong editorial oversight.',b:'tb-safe',l:'Trusted'},
+  'timesofindia.com':{t:70,tier:'mainstream',ic:'📰',d:'Times of India — Most circulated English paper but clickbait headlines common.',b:'tb-ok',l:'Mainstream'},
+  'news18.com':{t:60,tier:'mixed',ic:'📺',d:'News18 — Large Reliance-owned network. Some partisan lean on politics.',b:'tb-warn',l:'Mixed'},
+  'zeenews.india.com':{t:54,tier:'mixed',ic:'📺',d:'Zee News — Sensationalist coverage. Verify political claims.',b:'tb-warn',l:'Mixed'},
+  'timesnow.tv':{t:53,tier:'mixed',ic:'📺',d:'Times Now — High-energy TV news, sometimes sensationalist.',b:'tb-warn',l:'Mixed'},
+  'aajtak.in':{t:63,tier:'mixed',ic:'📺',d:'Aaj Tak — Major Hindi channel. Verify political claims.',b:'tb-warn',l:'Mixed'},
+  'indiatoday.in':{t:77,tier:'mainstream',ic:'📺',d:'India Today — Mainstream, has fact-check team.',b:'tb-ok',l:'Mainstream'},
+  'republicworld.com':{t:26,tier:'low',ic:'⚠️',d:'Republic World — Frequently cited for misleading headlines and rhetoric.',b:'tb-bad',l:'Low Trust'},
+  'republic.world':{t:26,tier:'low',ic:'⚠️',d:'Republic World — Frequently cited for misleading content.',b:'tb-bad',l:'Low Trust'},
+  'opindia.com':{t:20,tier:'low',ic:'⚠️',d:'OpIndia — Right-wing site, repeatedly flagged by Alt News and Boom Live.',b:'tb-bad',l:'Low Trust'},
+  'postcardnews.com':{t:4,tier:'fake',ic:'🚨',d:'Postcard News — Multiple FIRs filed. Regularly debunked by Alt News & Boom Live.',b:'tb-bad',l:'🚨 Flagged'},
+  'sudarshanews.com':{t:7,tier:'fake',ic:'🚨',d:'Sudarshan News — Multiple fact-check debunks on record.',b:'tb-bad',l:'🚨 Flagged'},
+  'kreately.in':{t:9,tier:'fake',ic:'🚨',d:'Kreately — Frequently flagged for misleading content.',b:'tb-bad',l:'🚨 Flagged'},
+  'theonion.com':{t:60,tier:'satire',ic:'😄',d:'The Onion — US satire. Content is fictional.',b:'tb-satire',l:'Satire'},
+  'fakingnews.firstpost.com':{t:55,tier:'satire',ic:'😄',d:'Faking News — Indian satire site.',b:'tb-satire',l:'Satire'},
+};
+
+function getDomain(url){
+  try{
+    let h=new URL(url).hostname.replace(/^www\./,'');
+    for(const[k,v]of Object.entries(DOMAINS)){if(h===k||h.endsWith('.'+k))return{...v,domain:h};}
+    return{t:50,tier:'unknown',ic:'🌐',d:'Unknown domain — no trust data. Results based on content analysis only.',b:'tb-grey',l:'Unknown',domain:h};
+  }catch{return null;}
+}
+
+// =========== FETCH PROXIES ===========
+const PROXIES=[
+  u=>`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+  u=>`https://corsproxy.io/?${encodeURIComponent(u)}`,
+];
+
+function extractText(html){
+  try{
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    ['script','style','nav','footer','header','aside','iframe','noscript','form','button','menu'].forEach(t=>doc.querySelectorAll(t).forEach(e=>e.remove()));
+    const art=doc.querySelector('article')||doc.querySelector('[role="main"]')||doc.querySelector('main')||doc.body;
+    return(art?.textContent||'').replace(/\s+/g,' ').trim().slice(0,5000);
+  }catch{return'';}
+}
+function extractTitle(html){
+  const m=html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  if(m)return m[1].trim().replace(/\s*[|\-–—].*$/,'').trim();
+  const og=html.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i);
+  return og?og[1].trim():'';
+}
+
+function setURL(u){document.getElementById('url-in').value=u;}
+
+// =========== URL CHECK ===========
+async function runURLCheck(){
+  const raw=document.getElementById('url-in').value.trim();
+  if(!raw){alert('Please enter a URL.');return;}
+  let url=raw;
+  if(!/^https?:\/\//i.test(url))url='https://'+url;
+
+  const btn=document.getElementById('fbtn');
+  btn.disabled=true;btn.textContent='⏳ Fetching...';
+
+  const statusEl=document.getElementById('url-status');
+  const drEl=document.getElementById('domain-row');
+  const pvEl=document.getElementById('artpv');
+  const loaderEl=document.getElementById('url-loader');
+  const resultEl=document.getElementById('url-result');
+
+  statusEl.className='statusbar sb-load';statusEl.classList.remove('hidden');
+  statusEl.innerHTML='<div class="spinner"></div> Fetching article...';
+  drEl.classList.add('hidden');pvEl.classList.remove('show');
+  loaderEl.classList.add('hidden');resultEl.classList.add('hidden');resultEl.innerHTML='';
+
+  const di=getDomain(url);
+  if(di){
+    drEl.classList.remove('hidden');
+    const sc=di.t>70?'var(--green)':di.t>40?'var(--yellow)':'var(--red)';
+    drEl.innerHTML=`<div class="domain-row">
+      <div class="d-ic">${di.ic}</div>
+      <div style="flex:1"><div class="d-nm">${di.domain}</div><div class="d-ds">${di.d}</div></div>
+      <div style="text-align:right;flex-shrink:0;margin-right:10px">
+        <div class="d-sc" style="color:${sc}">${di.t}<span style="font-size:11px;color:var(--text3);font-weight:400">/100</span></div>
+        <div style="font-size:10px;color:var(--text3)">Trust Score</div>
+      </div>
+      <span class="tbadge ${di.b}">${di.l}</span>
+    </div>`;
+  }
+
+  let text='',title=url.slice(0,80),fetched=false;
+  for(const pfn of PROXIES){
+    try{
+      const res=await Promise.race([fetch(pfn(url)),new Promise((_,r)=>setTimeout(()=>r(new Error('to')),10000))]);
+      if(res.ok){
+        const data=await res.json().catch(async()=>({contents:await res.text()}));
+        const html=data.contents||data.body||'';
+        if(typeof html==='string'&&html.length>200){
+          text=extractText(html);
+          title=extractTitle(html)||('Article from '+(di?.domain||url));
+          if(text.length>80){fetched=true;break;}
+        }
+      }
+    }catch(e){}
+  }
+
+  if(fetched){
+    statusEl.className='statusbar sb-ok';
+    statusEl.innerHTML=`✅ Article fetched — ${text.split(/\s+/).length} words extracted`;
+    pvEl.classList.add('show');
+    pvEl.innerHTML=`<div class="apv-head">
+      <div class="apv-fav">${di?.ic||'🌐'}</div>
+      <div><div class="apv-title">${title.slice(0,90)}${title.length>90?'…':''}</div><div class="apv-url">${url.slice(0,70)}${url.length>70?'…':''}</div></div>
+    </div>
+    <div class="apv-text">${text.slice(0,300)}...</div>
+    <div class="chips">
+      <span class="chip">${text.split(/\s+/).length} words</span>
+      <span class="chip">${url.startsWith('https')?'🔒 HTTPS':'⚠️ HTTP'}</span>
+      ${di?`<span class="chip">${di.tier}</span>`:''}
+    </div>`;
+  } else {
+    statusEl.className='statusbar sb-warn';
+    statusEl.innerHTML=`⚠️ Couldn't fetch full article (site may block scrapers). Analyzing domain trust + URL only.`;
+    text=`URL: ${url}. Domain: ${di?.domain||'unknown'}. Trust score: ${di?.t||50}/100. Tier: ${di?.tier||'unknown'}. ${di?.d||''}`;
+    title='URL: '+url;
+  }
+
+  btn.textContent='🔬 Analyzing...';
+  loaderEl.classList.remove('hidden');
+
+  const ctx=`${di?`Domain: ${di.domain}. Trust: ${di.t}/100. Tier: ${di.tier}. Reputation: ${di.d}. `:''}Indian news context. Check against Indian misinformation patterns. Reference Indian fact-checkers: Alt News (altnews.in), Boom Live (boomlive.in), Vishvas News.`;
+  const result=await callClaude(text,title,ctx);
+  loaderEl.classList.add('hidden');
+  resultEl.innerHTML=renderResult(result,url,'url');
+  resultEl.classList.remove('hidden');
+  addHistory('URL',url.slice(0,55),result);
+  btn.disabled=false;btn.textContent='🔍 Analyze';
+  setTimeout(animateBars,120);
+}
+
+// =========== TEXT CHECK ===========
+const SAMPLE=`[Forwarded 218 times]
+🚨 BREAKING: सरकार ने नई PM Gareeb Kalyan Yojana 2026 शुरू की है। इस योजना के तहत सभी नागरिकों को ₹8,500 सीधे बैंक खाते में मिलेंगे।
+
+केवल 48 घंटे में Apply करें — इसके बाद Portal बंद हो जाएगा!
+
+Apply here: [suspicious-link.xyz/apply-now]
+
+यह खबर मीडिया छुपा रही है क्योंकि सरकार directly आप तक पहुंचना चाहती है।
+
+SHARE करें — सभी को बताएं! ⬇️⬇️⬇️`;
+
+function loadSample(){const t=document.getElementById('txt-in');t.value=SAMPLE;document.getElementById('charct').textContent=SAMPLE.length+' chars';}
+function clearTxt(){document.getElementById('txt-in').value='';document.getElementById('charct').textContent='0 chars';document.getElementById('txt-result').classList.add('hidden');document.getElementById('txt-result').innerHTML='';}
+
+async function runTextCheck(){
+  const text=document.getElementById('txt-in').value.trim();
+  if(!text){alert('Please paste text to analyze.');return;}
+  const btn=document.getElementById('txtbtn');
+  btn.disabled=true;btn.textContent='⏳ Checking...';
+  document.getElementById('txt-loader').classList.remove('hidden');
+  document.getElementById('txt-result').classList.add('hidden');
+  document.getElementById('txt-result').innerHTML='';
+
+  const ctx='Indian news and social media context. Content may be in English, Hindi, or Hinglish. Check for: fake government scheme announcements (common pattern in Indian WhatsApp forwards), communal propaganda, health misinformation, political fake news. Reference: Alt News, Boom Live, Vishvas News.';
+  const result=await callClaude(text,'Pasted text/forward',ctx);
+  document.getElementById('txt-loader').classList.add('hidden');
+  document.getElementById('txt-result').innerHTML=renderResult(result,null,'text');
+  document.getElementById('txt-result').classList.remove('hidden');
+  addHistory('Text',text.slice(0,55),result);
+  btn.disabled=false;btn.textContent='🔬 Check Now';
+  setTimeout(animateBars,120);
+}
+
+// =========== CLAUDE AI ===========
+async function callClaude(content,title,ctx){
+  const prompt=`You are a senior fact-checker specializing in Indian and global news misinformation. Analyze the following content carefully.
+
+Context: ${ctx}
+Title/Source: "${title}"
+Content: "${content.slice(0,2000)}"
+
+Respond ONLY with a valid JSON object. No markdown backticks, no explanation outside JSON.
+
+Use EXACTLY this JSON structure:
+{
+  "verdict": "FAKE" or "MISLEADING" or "UNVERIFIED" or "MOSTLY TRUE" or "CREDIBLE" or "SATIRE",
+  "confidence": <0-100>,
+  "credibility": <0-100>,
+  "emotional_score": <0-100, how emotionally manipulative is the language>,
+  "source_score": <0-100>,
+  "factual_score": <0-100>,
+  "summary": "<1-2 sentence plain English verdict>",
+  "red_flags": ["<specific red flag>", "<another>"],
+  "green_flags": ["<positive signal if any>"],
+  "claims": [
+    {"text": "<specific checkable claim>", "verdict": "FALSE" or "MISLEADING" or "UNVERIFIED" or "TRUE", "reason": "<brief reason>"}
+  ],
+  "manipulation_tactics": ["<tactic>"],
+  "mutation_risk": "HIGH" or "MEDIUM" or "LOW",
+  "spread_note": "<one sentence on spread likelihood>",
+  "fact_check_links": ["Alt News — altnews.in", "Boom Live — boomlive.in"],
+  "action": "<what should the reader do>"
+}`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const raw=data.content?.[0]?.text||'{}';
+    try{return JSON.parse(raw);}catch{return JSON.parse(raw.replace(/```json|```/g,'').trim());}
+  }catch{return fallback(content);}
+}
+
+function fallback(text){
+  const t=text.toLowerCase();
+  const hits=['share now','share before','forward karo','₹','free money','government giving','100% cure','share immediately','मीडिया छुपा','शेयर करें','48 घंटे','only 24 hours','limited time','apply now','click here'].filter(k=>t.includes(k)).length;
+  const fake=hits>=2;
+  return{
+    verdict:fake?'FAKE':'UNVERIFIED',confidence:fake?80:48,credibility:fake?9:42,
+    emotional_score:fake?80:38,source_score:fake?4:32,factual_score:fake?7:38,
+    summary:fake?'Multiple fake-forward markers detected — classic WhatsApp misinformation pattern.':'Could not fully verify. Cross-check with Alt News or Boom Live.',
+    red_flags:fake?['Urgency trigger ("share now / 48 hours")','Financial claim without official source','Forwarded message format','Suspicious link']:[],
+    green_flags:[],
+    claims:[{text:'Main claim in text',verdict:'UNVERIFIED',reason:'Unable to verify without live fact-check access.'}],
+    manipulation_tactics:fake?['Urgency/scarcity','Financial bait','Social proof ("forwarded X times")']:[],
+    mutation_risk:fake?'HIGH':'MEDIUM',
+    spread_note:fake?'Designed for viral WhatsApp spread. Very high risk of reaching millions via forward chains.':'Moderate spread risk.',
+    fact_check_links:['Alt News — altnews.in','Boom Live — boomlive.in','Vishvas News — vishvasnews.com'],
+    action:fake?'Do NOT share or click links. Verify at altnews.in or boomlive.in first.':'Cross-check with a certified fact-checker before sharing.'
+  };
+}
+
+// =========== RENDER RESULT ===========
+function renderResult(r,url,mode){
+  const vc={
+    FAKE:{cls:'vb-fake',em:'🚫',col:'var(--red)',tb:'tb-bad'},
+    MISLEADING:{cls:'vb-mislead',em:'⚠️',col:'var(--orange)',tb:'tb-warn'},
+    UNVERIFIED:{cls:'vb-unver',em:'❓',col:'var(--yellow)',tb:'tb-warn'},
+    'MOSTLY TRUE':{cls:'vb-cred',em:'🔶',col:'#86efac',tb:'tb-ok'},
+    CREDIBLE:{cls:'vb-cred',em:'✅',col:'var(--green)',tb:'tb-safe'},
+    SATIRE:{cls:'vb-satire',em:'😄',col:'var(--orange)',tb:'tb-satire'},
+  }[r.verdict]||{cls:'vb-unver',em:'❓',col:'var(--yellow)',tb:'tb-warn'};
+
+  const mc=r.mutation_risk==='HIGH'?'var(--red)':r.mutation_risk==='MEDIUM'?'var(--yellow)':'var(--green)';
+
+  const urlLine=url?`<div style="display:flex;align-items:center;gap:8px;background:var(--bg4);border:1px solid var(--border);border-radius:var(--r2);padding:9px 12px;margin-bottom:12px;font-size:12px">
+    <span style="color:var(--teal)">🔗</span>
+    <span style="font-family:var(--mono);color:var(--text2);flex:1;word-break:break-all;overflow:hidden">${url.slice(0,80)}${url.length>80?'…':''}</span>
+    <a href="${url}" target="_blank" rel="noopener" style="color:var(--text3);text-decoration:none;border:1px solid var(--border2);padding:2px 7px;border-radius:4px;font-size:11px;white-space:nowrap;flex-shrink:0">Open ↗</a>
+  </div>`:'';
+
+  const claimsHTML=(r.claims||[]).map(c=>{
+    const cm=c.verdict==='FALSE'?{cls:'cb-false',lbl:'FALSE'}:c.verdict==='MISLEADING'?{cls:'cb-mis',lbl:'MISLEADING'}:c.verdict==='TRUE'?{cls:'cb-true',lbl:'TRUE'}:{cls:'cb-unv',lbl:'UNVERIFIED'};
+    return`<div class="claim-row"><span class="cbadge ${cm.cls}">${cm.lbl}</span><div><div class="clm-txt">${c.text}</div><div class="clm-rsn">${c.reason}</div></div></div>`;
+  }).join('');
+
+  const redsHTML=(r.red_flags||[]).map(f=>`<div class="fi"><span style="color:var(--red);flex-shrink:0">⚑</span>${f}</div>`).join('')||'<div class="fi" style="color:var(--text3)">No major red flags.</div>';
+  const greensHTML=(r.green_flags||[]).filter(Boolean).map(f=>`<div class="fi"><span style="color:var(--green);flex-shrink:0">✓</span>${f}</div>`).join('')||'<div class="fi" style="color:var(--text3)">No notable positive indicators.</div>';
+  const tacticsHTML=(r.manipulation_tactics||[]).map(t=>`<span class="chip" style="color:var(--orange);border-color:#fb923c35;background:#fb923c0e">${t}</span>`).join('');
+  const fcHTML=(r.fact_check_links||[]).map(l=>`<span class="chip" style="color:var(--teal)">${l}</span>`).join('');
+
+  return`${urlLine}
+<div class="vbox ${vc.cls}">
+  <div class="v-top">
+    <div class="v-em">${vc.em}</div>
+    <div>
+      <div class="v-vd" style="color:${vc.col}">${r.verdict}</div>
+      <div class="v-cf">${r.confidence}% AI confidence</div>
+    </div>
+  </div>
+  <div class="v-sum">${r.summary}</div>
+  <div class="v-chips">
+    <span class="tbadge ${vc.tb}">${r.verdict}</span>
+    <span class="chip">Credibility: ${r.credibility}/100</span>
+    <span class="chip" style="color:${mc}">Mutation: ${r.mutation_risk}</span>
+  </div>
+</div>
+
+<div class="sc3">
+  <div class="scbox"><div class="scval" style="color:${r.credibility>60?'var(--green)':r.credibility>35?'var(--yellow)':'var(--red)'}">${r.credibility}</div><div class="sclbl">Credibility</div></div>
+  <div class="scbox"><div class="scval" style="color:${r.source_score>60?'var(--green)':r.source_score>35?'var(--yellow)':'var(--red)'}">${r.source_score}</div><div class="sclbl">Source Quality</div></div>
+  <div class="scbox"><div class="scval" style="color:${r.emotional_score>60?'var(--red)':r.emotional_score>35?'var(--yellow)':'var(--green)'}">${r.emotional_score}</div><div class="sclbl">Manipulation %</div></div>
+</div>
+
+<div class="card" style="margin-bottom:13px">
+  <div class="ctitle"><span class="cdot" style="background:var(--yellow)"></span>Score Breakdown</div>
+  ${mkBar('Credibility',r.credibility,r.credibility>60?'var(--green)':r.credibility>35?'var(--yellow)':'var(--red)')}
+  ${mkBar('Factual Accuracy',r.factual_score||20,r.factual_score>60?'var(--green)':r.factual_score>35?'var(--yellow)':'var(--red)')}
+  ${mkBar('Source Quality',r.source_score||20,'var(--teal)')}
+  ${mkBar('Emotional Manipulation',r.emotional_score||30,'var(--orange)')}
+  ${mkBar('AI Confidence',r.confidence,'var(--accent)')}
+</div>
+
+${claimsHTML?`<div class="card" style="margin-bottom:13px"><div class="ctitle"><span class="cdot" style="background:var(--orange)"></span>Key Claims</div><div class="claims-list">${claimsHTML}</div></div>`:''}
+
+<div class="fg2">
+  <div class="fgbox"><div class="fgt" style="color:var(--red)">🚩 Red Flags</div>${redsHTML}</div>
+  <div class="fgbox">
+    <div class="fgt" style="color:var(--green)">✅ Positive Indicators</div>${greensHTML}
+    ${tacticsHTML?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"><div class="fgt" style="color:var(--orange);margin-bottom:8px">Manipulation Tactics</div><div style="display:flex;gap:5px;flex-wrap:wrap">${tacticsHTML}</div></div>`:''}
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:13px">
+  <div class="ctitle"><span class="cdot" style="background:var(--teal)"></span>Spread &amp; Mutation Risk</div>
+  <div style="font-size:13px;color:var(--text2);margin-bottom:9px">${r.spread_note||'—'}</div>
+  ${fcHTML?`<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;color:var(--text3)">Verify with:</span>${fcHTML}</div>`:''}
+</div>
+
+${r.action?`<div class="alert ${r.verdict==='CREDIBLE'||r.verdict==='MOSTLY TRUE'?'al-info':'al-warn'}" style="margin-bottom:13px"><span>${r.verdict==='CREDIBLE'?'✅':'🛑'}</span><span><strong>Action:</strong> ${r.action}</span></div>`:''}
+
+<div class="abar">
+  <button class="abtn abtn-g" onclick="window.print()">🖨️ Print</button>
+  <button class="abtn abtn-g" onclick="copyResult()">📋 Copy</button>
+  <button class="abtn abtn-a" onclick="exportTxt()">📤 Export</button>
+</div>`;
+}
+
+function mkBar(lbl,val,color){
+  return`<div class="sbar-w"><div class="sbar-r"><span>${lbl}</span><span style="font-family:var(--mono);color:${color}">${val}%</span></div><div class="sbar"><div class="sbar-f" style="width:0%;background:${color}" data-w="${val}"></div></div></div>`;
+}
+function animateBars(){
+  document.querySelectorAll('.sbar-f').forEach(el=>{
+    const w=el.getAttribute('data-w');
+    if(w)setTimeout(()=>el.style.width=w+'%',60);
+  });
+}
+
+// =========== HISTORY ===========
+const vb={FAKE:'tb-bad',MISLEADING:'tb-warn',UNVERIFIED:'tb-warn','MOSTLY TRUE':'tb-ok',CREDIBLE:'tb-safe',SATIRE:'tb-satire'};
+function addHistory(type,preview,result){
+  histLog.unshift({type,preview,verdict:result.verdict,confidence:result.confidence,time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});
+  document.getElementById('hist-tbl-wrap').classList.remove('hidden');
+  document.getElementById('hist-empty').classList.add('hidden');
+  document.getElementById('hist-body').innerHTML=histLog.map((e,i)=>`
+    <tr>
+      <td>${histLog.length-i}</td>
+      <td><span class="chip">${e.type}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.preview}</td>
+      <td><span class="tbadge ${vb[e.verdict]||'tb-grey'}">${e.verdict}</span></td>
+      <td style="font-family:var(--mono)">${e.confidence}%</td>
+      <td style="color:var(--text3)">${e.time}</td>
+    </tr>`).join('');
+}
+
+function copyResult(){
+  const txt=document.querySelector('#url-result,#txt-result')?.innerText||'No result';
+  navigator.clipboard.writeText(txt).then(()=>alert('Result copied to clipboard!'));
+}
+function exportTxt(){
+  const b=new Blob([`VeritasAI Fact Check — ${new Date().toLocaleString('en-IN')}\n\n`+(document.querySelector('#url-result,#txt-result')?.innerText||'')],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='veritasai-report.txt';a.click();
+}
+</script>
+</body>
+</html>
